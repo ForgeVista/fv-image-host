@@ -98,6 +98,9 @@ Promise.all([document.fonts.load('700 20px "JetBrains Mono"'),document.fonts.loa
   if(still){for(let k=0;k<+still*180;k++)step();draw();document.body.dataset.ready='1';return;}
   let last=performance.now(),debt=0;
   // A steady 24 steps a second. The backlog is capped, so a hidden tab or a slow frame never makes the rain catch up at high speed.
-  (function loop(now){debt=Math.min(debt+(now-last)/1000*STEPS_PER_SEC,2);last=now;while(debt>=1){step();debt--;}draw();requestAnimationFrame(loop);})(last);
+  // Driven by a 15 fps timer, the rate Recall streams the page at, not requestAnimationFrame: a meeting bot's
+  // browser can stop animation frames after a few seconds, which froze the rain on a real call. A frame that
+  // throws is skipped, never fatal.
+  setInterval(()=>{try{const now=performance.now();debt=Math.min(debt+(now-last)/1000*STEPS_PER_SEC,2);last=now;while(debt>=1){step();debt--;}draw();}catch(e){}},1000/15);
 });
 </script></body></html>
