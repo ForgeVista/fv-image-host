@@ -37,6 +37,7 @@ addEventListener('resize',fit);fit();
 pill.className='pill rec';
 pill.innerHTML='<span class="dot"></span>Recording';
 const W=1280,H=720,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const SPARSE=0.55; // share of columns with rain
 const ramp=".,:;i1tfLCG08@", code="{}[]<>/=+*#$;01", rampMax=ramp.length-1;
 const mid=Math.max(9,H/54);
 const rnd=Math.random;
@@ -48,10 +49,12 @@ function mkLayer(depth,fs,alpha,decay,speedScale,dpc){
     jitter:new Int8Array(n).map(()=>Math.floor(rnd()*3)-1),codeIdx:new Uint8Array(n).map(()=>Math.floor(rnd()*code.length)),
     colGain:new Float32Array(cols).map(()=>.75+.5*rnd()),drops:[]};
   L.newSpeed=()=>(0.25+rnd()*0.55)*speedScale;
-  for(let c=0;c<cols;c++)for(let k=0;k<dpc;k++)L.drops.push({col:c,y:-rnd()*rows*2,speed:L.newSpeed(),wait:0});
+  for(let c=0;c<cols;c++)if(rnd()<SPARSE)for(let k=0;k<dpc;k++)L.drops.push({col:c,y:-rnd()*rows*2,speed:L.newSpeed(),wait:0});
   return L;
 }
-const layers=[mkLayer(0,Math.max(4,mid*.5),.42,.022,.75,2),mkLayer(1,mid,.85,.03,1,1),mkLayer(2,mid*1.55,1,.04,1.5,1)];
+// Tuned for a call: Meet, Zoom and Teams compress the bot's video hard, and tiny, faint, fast glyphs smear into blur.
+// So no far layer, bigger glyphs, sparser columns and quicker-fading trails; what's left survives the encoder.
+const layers=[mkLayer(1,22,.9,.05,.9,1),mkLayer(2,34,1,.06,1.2,1)];
 const STEPS_PER_SEC=24;
 let tick=0,nextBurst=180;
 function density(x){return .55+.45*Math.sin(x*6.283*1.3+tick*.0021)*Math.sin(x*6.283*.7-tick*.0013);}
